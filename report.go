@@ -59,7 +59,8 @@ var shellName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 var plainWord = regexp.MustCompile(`^[\w@%+=:,./-]+$`)
 
 func shellQuote(s string) string {
-	if plainWord.MatchString(s) {
+	// Zsh expands an initial = as a path, even in an assignment value.
+	if plainWord.MatchString(s) && !strings.HasPrefix(s, "=") {
 		return s
 	}
 	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
@@ -90,7 +91,20 @@ func shellValue(s string) (text, note string) {
 		return shellQuote(s), ""
 	}
 	start, end, quote, percent := `"$(printf '`, `')"`, `'\''`, "%%"
-	if strings.HasSuffix(s, "\n") { // which $(...) would take off
+	ansiC := strings.HasPrefix(s, "-")
+	if !ansiC {
+		for i := 0; i < len(s); {
+			r, size := utf8.DecodeRuneInString(s[i:])
+			if r == utf8.RuneError && size == 1 && i+1 < len(s) && s[i+1] >= '0' && s[i+1] <= '9' {
+				ansiC = true
+				break
+			}
+			i += size
+		}
+	}
+	if ansiC { // an octal escape next to a digit or leading minus needs ANSI-C quoting
+		start, end, quote, percent, note = "$'", "'", `\'`, "%", needsBash
+	} else if strings.HasSuffix(s, "\n") { // which $(...) would take off
 		start, end, quote, percent, note = "$'", "'", `\'`, "%", needsBash
 	}
 	var b strings.Builder

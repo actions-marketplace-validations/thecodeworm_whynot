@@ -24,6 +24,11 @@ a minor version may change how commands behave.
   and keeping warnings from hiding more specific clues such as a missing
   program. Thanks to Rishi Yadav (@Rishi9105), in #142.
 
+### Fixed
+- Shell values with octal escapes now round-trip when the escaped byte is
+  followed by a digit (by @Aditya-ha11).
+- Shell values beginning with `=` are quoted safely for Zsh.
+
 ## 0.7.0 - 2026-12-28
 
 ### Added
